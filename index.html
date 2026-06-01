@@ -314,6 +314,7 @@
 // ── CONFIG ──────────────────────────────────────────────
 const SHEET_ID  = '10FrGrJkQRq3blsa7516d0tw_JBa0J9iKfAjSEs1WH-s';   // замінити
 const API_KEY   = 'AIzaSyClOBJr2c58jblADkZuIo38OJeURkLtZuE';    // замінити
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw7hpuAgN56o71kiDG5X92cYW1EPwDm2ptwISnJv9hCP9KlxrIkg8QUMEQyLBTKoxCj/exec';
 const LOGO_SRC  = 'LOGO_PLACEHOLDER';       // замінюється нижче через JS
 
 // ── MOCK DATA ───────────────────────────────────────────
@@ -406,6 +407,7 @@ async function checkAccess(telegramId) {
   await new Promise(r => setTimeout(r, 1200));
 
   if (member) {
+    member.telegram_id = telegramId;
     showApp(member);
   } else {
     showAccessDenied();
@@ -480,6 +482,7 @@ async function fetchFromSheets(tid) {
 }
 
 async function showApp(m) {
+  currentUser = m;
   document.getElementById('loading').style.display = 'none';
   document.getElementById('app').style.display = 'block';
 
@@ -736,6 +739,25 @@ function setDecision(dealId,dec,btn){
   document.getElementById('deal-'+dealId).querySelectorAll('.decision-btn')
     .forEach(b=>b.classList.remove('selected-in','selected-pass','selected-later'));
   btn.classList.add('selected-'+dec);
+
+  // Записуємо в Google Sheets через Apps Script
+  if (currentUser) {
+    const payload = {
+      type: 'deal_response',
+      telegram_id: String(currentUser.telegram_id || ''),
+      name: currentUser.name,
+      mafia_id: currentUser.mafia_id,
+      deal_id: dealId,
+      response: dec,
+      amount: ''
+    };
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+      mode: 'no-cors'
+    }).catch(e => console.warn('Script error:', e));
+  }
 }
 
 function openDoc(url){
@@ -747,5 +769,22 @@ function rsvp(title,btn){
   btn.textContent='CONFIRMED ✓';
   btn.style.opacity='0.5';
   btn.disabled=true;
+
+  // Записуємо в Google Sheets через Apps Script
+  if (currentUser) {
+    const payload = {
+      type: 'event_rsvp',
+      telegram_id: String(currentUser.telegram_id || ''),
+      name: currentUser.name,
+      mafia_id: currentUser.mafia_id,
+      event_title: title
+    };
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+      mode: 'no-cors'
+    }).catch(e => console.warn('Script error:', e));
+  }
 }
 </script>
