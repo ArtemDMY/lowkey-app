@@ -138,6 +138,35 @@
 
   /* ELUSHKY SVG reusable */
   .el-svg{fill:white;width:100%;}
+
+  /* MAFIA ID — real elushky SVG around number */
+  .mafia-brackets {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+    opacity: 0.55;
+  }
+  .mafia-brackets .el-bracket {
+    display: inline-block;
+    width: 10px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .mafia-brackets .el-bracket svg {
+    width: 100%;
+    height: 100%;
+    fill: white;
+  }
+  .mafia-brackets sup {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6em;
+    font-style: normal;
+    vertical-align: super;
+    letter-spacing: 0.05em;
+  }
 </style>
 </head>
 <body>
@@ -384,22 +413,161 @@ async function checkAccess(telegramId) {
 }
 
 async function fetchFromSheets(tid) {
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/members!A:J?key=${API_KEY}`;
+  // Fetch members sheet
+  const mUrl = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/members!A:J?key=${API_KEY}`;
+  const mRes = await fetch(mUrl);
+  const mData = await mRes.json();
+  const mRows = mData.values || [];
+
+  // Find header row dynamically
+  let headerRow = -1;
+  for (let i = 0; i < mRows.length; i++) {
+    if (mRows[i][0] === 'telegram_id') { headerRow = i; break; }
+  }
+  if (headerRow === -1) return null;
+
+  // Find member
+  let member = null;
+  for (let i = headerRow + 1; i < mRows.length; i++) {
+    const row = mRows[i];
+    if (!row || !row[0]) continue;
+    const [id,mafia_id,tier,name,joined,nav,committed,called,dividends] = row;
+    if (String(id).trim() === String(tid).trim()) {
+      member = {mafia_id, tier, name, joined, nav, committed, called, dividends, positions:[]};
+      break;
+    }
+  }
+  if (!member) return null;
+
+  // Fetch portfolio sheet
+  try {
+    const pUrl = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/portfolio!A:J?key=${API_KEY}`;
+    const pRes = await fetch(pUrl);
+    const pData = await pRes.json();
+    const pRows = pData.values || [];
+
+    // Find portfolio header
+    let pHeader = -1;
+    for (let i = 0; i < pRows.length; i++) {
+      if (pRows[i][0] === 'telegram_id') { pHeader = i; break; }
+    }
+
+    if (pHeader !== -1) {
+      for (let i = pHeader + 1; i < pRows.length; i++) {
+        const row = pRows[i];
+        if (!row || !row[0]) continue;
+        const [pid, code, name, section, committed, called, dividends, nav_mark, status, date_joined] = row;
+        if (String(pid).trim() === String(tid).trim()) {
+          member.positions.push({
+            code: code || '',
+            name: name || '',
+            section: (section || 'positions').toLowerCase(),
+            committed: committed || '—',
+            called: called || '—',
+            dividends: dividends || '—',
+            nav_mark: nav_mark || '—',
+            status: status || 'active',
+            date_joined: date_joined || ''
+          });
+        }
+      }
+    }
+  } catch(e) {
+    console.warn('Portfolio fetch error:', e);
+  }
+
+  return member;
+}
+
+async function showApp(m) {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  // Load deals and events from Sheets if configured
+  if (SHEET_ID !== 'YOUR_GOOGLE_SHEET_ID') {
+    try { await loadDealsFromSheets(m); } catch(e) { console.warn('Deals fetch error:', e); }
+    try { await loadEventsFromSheets(); } catch(e) { console.warn('Events fetch error:', e); }
+  }
+
+  renderHome(m); renderPortfolio(m); renderDeals(m); renderIntel(m); renderLife(m);
+  if (CHATS_DATA.some(c=>c.unread)) document.getElementById('intel-badge').style.display='block';
+}
+
+async function loadDealsFromSheets(m) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/deals!A:L?key=${API_KEY}`;
   const res = await fetch(url);
   const data = await res.json();
   const rows = data.values || [];
-  for (let i = 1; i < rows.length; i++) {
-    const [id,mafia_id,tier,name,joined,nav,committed,called,dividends] = rows[i];
-    if (id === tid) return {mafia_id,tier,name,joined,nav,committed,called,dividends,positions:[]};
+
+  // Find header row
+  let headerRow = -1;
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i][0] === 'deal_id') { headerRow = i; break; }
   }
-  return null;
+  if (headerRow === -1) return;
+
+  const tierOrder = {FOUNDING:3, GRADE1:2, GRADE2:1};
+  const userLevel = tierOrder[m.tier] || 1;
+  const loaded = [];
+
+  for (let i = headerRow + 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row || !row[0]) continue;
+    const [deal_id, code, name, round, valuation, total_allocation, min_ticket, closes_date, tier_required, doc_url, doc_name, status] = row;
+    if (status && status.toLowerCase() !== 'open') continue;
+    const required = tierOrder[tier_required] || 1;
+    if (userLevel < required) continue;
+    loaded.push({ id: deal_id, code, name, round, valuation,
+      allocation: total_allocation, min: min_ticket,
+      closes: closes_date, tier_required, doc_url: doc_url||'', doc_name: doc_name||'', status });
+  }
+
+  if (loaded.length > 0) {
+    DEALS_DATA.length = 0;
+    loaded.forEach(d => DEALS_DATA.push(d));
+  }
 }
 
-function showApp(m) {
-  document.getElementById('loading').style.display = 'none';
-  document.getElementById('app').style.display = 'block';
-  renderHome(m); renderPortfolio(m); renderDeals(m); renderIntel(m); renderLife(m);
-  if (CHATS_DATA.some(c=>c.unread)) document.getElementById('intel-badge').style.display='block';
+async function loadEventsFromSheets() {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/events!A:H?key=${API_KEY}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  const rows = data.values || [];
+
+  let headerRow = -1;
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i][0] === 'event_id') { headerRow = i; break; }
+  }
+  if (headerRow === -1) return;
+
+  const loaded = [];
+  for (let i = headerRow + 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row || !row[0]) continue;
+    const [event_id, title, location, date, tier_required, rsvp_open, capacity, notes] = row;
+    if (!title) continue;
+
+    // Parse date string e.g. "2026-06-14" → day "14", month "JUN"
+    let day = '—', month = '—';
+    if (date) {
+      const parts = date.split('-');
+      if (parts.length >= 3) {
+        day = parts[2];
+        const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+        month = months[parseInt(parts[1])-1] || '—';
+      }
+    }
+    loaded.push({
+      title, location, day, month,
+      tier: tier_required || 'FOUNDING',
+      rsvp: rsvp_open !== 'FALSE'
+    });
+  }
+
+  if (loaded.length > 0) {
+    EVENTS_DATA.length = 0;
+    loaded.forEach(e => EVENTS_DATA.push(e));
+  }
 }
 
 function showAccessDenied() {
@@ -409,18 +577,23 @@ function showAccessDenied() {
 
 // ── RENDER ──────────────────────────────────────────────
 function renderHome(m) {
-  document.getElementById('home-name').innerHTML = `${m.name}<sup>${m.mafia_id}</sup>`;
+  document.getElementById('home-name').innerHTML = `${m.name}<span class="mafia-brackets"><span class="el-bracket"><svg viewBox="0 0 65 60" xmlns="http://www.w3.org/2000/svg"><path d="M60.2,4.1c0-1.4-3-3.5-4.7-3.5l-24.7-.2c-2.1,0-4.2.8-5.7,2.1-2.1,1.8-3.1,5.8-3.5,6.8l-12.6,29.1L1.4,54.8c-.8,1.7-.2,3.6,1.3,4.3.5.2,1.2.4,2,.5.7,0,1.5,0,2.2-.3,1.1-.4,1.9-1.1,2.3-2.1.1-.3.2-1.3.1-1.7l-.2-1.2h0c-.2-.7,1.3-4.9,2.1-6.5l3.1-6.9,9.9-23,3.2-7.7c.4-1.3.6-2.2,1.1-2.9.5-.7,1.3-1.3,1.9-1.3h7.8s10.7,0,10.7,0l5.2.8c1.4.3,3.8-.3,5-1.3.9-.6,1-1.3,1-1.7Z"/></svg></span><sup>${m.mafia_id}</sup><span class="el-bracket"><svg viewBox="0 0 376 60" xmlns="http://www.w3.org/2000/svg"><path d="M371.2,2.3c-1.5-1.4-3.6-2.1-5.7-2.1l-24.7.2c-1.8,0-4.6,2.1-4.7,3.5,0,.4.1,1.1,1,1.7,1.3.9,3.7,1.5,5,1.3l5.3-.8h18.5c.7,0,1.3.3,1.7.8.5.7,1,2.6.8,3.4l-13.7,29.4-3.2,6.9c-.7,1.6-2.9,5.6-3.6,5.9l-1.1.8c-.4.2-1.1,1-1.2,1.3-.5.9-.5,1.9,0,2.9.7,1.2,2.1,2.1,3.2,2.3.2,0,.5,0,.7,0,1.5,0,3-1,3.7-2.4l7.5-16.3,13.1-28.2c0-.1.1-.3.1-.4,1.2-3.6,0-7.7-2.7-10.1h0Z"/></svg></span></span>`;
   document.getElementById('home-tier').textContent = `${m.tier} · SINCE ${m.joined}`;
   document.getElementById('home-nav').textContent = m.nav;
   document.getElementById('home-committed').textContent = m.committed;
   document.getElementById('home-called').textContent = m.called;
 
-  document.getElementById('positions-strip').innerHTML = POSITIONS_ALL.map(p=>`
-    <div class="position-chip">
-      <div><span class="status-dot active"></span></div>
-      <div class="code">${p.code}</div>
-      <div style="font-size:10px;color:var(--text-3);margin-top:2px;">${p.name.split(' ')[0]}</div>
-    </div>`).join('');
+  const userCodes = (m.positions||[]).map(p=>p.code.toUpperCase());
+  document.getElementById('positions-strip').innerHTML = POSITIONS_ALL.map(p=>{
+    const mine = userCodes.includes(p.code.toUpperCase());
+    return `
+    <div class="position-chip" style="${mine ? '' : 'opacity:0.3;'}">
+      <div><span class="status-dot ${mine?'active':''}"></span></div>
+      <div class="code" style="${mine?'color:var(--text);':'color:var(--text-3);'}">${p.code}</div>
+      <div style="font-size:10px;color:${mine?'var(--text-3)':'var(--text-4)'};margin-top:2px;">${p.name.split(' ')[0]}</div>
+      ${mine ? '<div style="font-size:8px;letter-spacing:0.1em;color:var(--text-4);margin-top:3px;font-family:JetBrains Mono,monospace;">YOURS</div>' : ''}
+    </div>`;
+  }).join('');
 
   document.getElementById('room-feed').innerHTML = FEED_DATA.map(f=>`
     <div class="feed-item">
@@ -431,7 +604,7 @@ function renderHome(m) {
 }
 
 function renderPortfolio(m) {
-  document.getElementById('portfolio-name').innerHTML = `${m.name}<sup>${m.mafia_id}</sup>`;
+  document.getElementById('portfolio-name').innerHTML = `${m.name}<span class="mafia-brackets"><span class="el-bracket"><svg viewBox="0 0 65 60" xmlns="http://www.w3.org/2000/svg"><path d="M60.2,4.1c0-1.4-3-3.5-4.7-3.5l-24.7-.2c-2.1,0-4.2.8-5.7,2.1-2.1,1.8-3.1,5.8-3.5,6.8l-12.6,29.1L1.4,54.8c-.8,1.7-.2,3.6,1.3,4.3.5.2,1.2.4,2,.5.7,0,1.5,0,2.2-.3,1.1-.4,1.9-1.1,2.3-2.1.1-.3.2-1.3.1-1.7l-.2-1.2h0c-.2-.7,1.3-4.9,2.1-6.5l3.1-6.9,9.9-23,3.2-7.7c.4-1.3.6-2.2,1.1-2.9.5-.7,1.3-1.3,1.9-1.3h7.8s10.7,0,10.7,0l5.2.8c1.4.3,3.8-.3,5-1.3.9-.6,1-1.3,1-1.7Z"/></svg></span><sup>${m.mafia_id}</sup><span class="el-bracket"><svg viewBox="0 0 376 60" xmlns="http://www.w3.org/2000/svg"><path d="M371.2,2.3c-1.5-1.4-3.6-2.1-5.7-2.1l-24.7.2c-1.8,0-4.6,2.1-4.7,3.5,0,.4.1,1.1,1,1.7,1.3.9,3.7,1.5,5,1.3l5.3-.8h18.5c.7,0,1.3.3,1.7.8.5.7,1,2.6.8,3.4l-13.7,29.4-3.2,6.9c-.7,1.6-2.9,5.6-3.6,5.9l-1.1.8c-.4.2-1.1,1-1.2,1.3-.5.9-.5,1.9,0,2.9.7,1.2,2.1,2.1,3.2,2.3.2,0,.5,0,.7,0,1.5,0,3-1,3.7-2.4l7.5-16.3,13.1-28.2c0-.1.1-.3.1-.4,1.2-3.6,0-7.7-2.7-10.1h0Z"/></svg></span></span>`;
   document.getElementById('portfolio-nav').textContent = m.nav;
   document.getElementById('portfolio-committed').textContent = m.committed;
   document.getElementById('portfolio-dividends').textContent = m.dividends;
