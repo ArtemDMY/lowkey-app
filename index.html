@@ -367,6 +367,7 @@ const FEED_DATA = [
 
 // ── STATE ───────────────────────────────────────────────
 let dealResponses = {};
+let eventRsvps = {};
 
 // ── INIT ────────────────────────────────────────────────
 window.addEventListener('load', async () => {
@@ -490,6 +491,7 @@ async function showApp(m) {
   if (SHEET_ID !== 'YOUR_GOOGLE_SHEET_ID') {
     try { await loadDealsFromSheets(m); } catch(e) { console.warn('Deals fetch error:', e); }
     try { await loadEventsFromSheets(); } catch(e) { console.warn('Events fetch error:', e); }
+    try { await loadUserResponses(m.telegram_id); } catch(e) { console.warn('User responses load error:', e); }
   }
 
   renderHome(m); renderPortfolio(m); renderDeals(m); renderIntel(m); renderLife(m);
@@ -529,6 +531,55 @@ async function loadDealsFromSheets(m) {
     DEALS_DATA.length = 0;
     loaded.forEach(d => DEALS_DATA.push(d));
   }
+}
+
+async function loadUserResponses(tid) {
+  // Load deal responses
+  try {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/deals_responses!A:F?key=${API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const rows = data.values || [];
+
+    let headerRow = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i][0] === 'telegram_id') { headerRow = i; break; }
+    }
+    if (headerRow !== -1) {
+      // Get latest response per deal (last one wins)
+      for (let i = headerRow + 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || !row[0]) continue;
+        const [id, deal_id, response] = row;
+        if (String(id).trim() === String(tid).trim() && deal_id && response) {
+          dealResponses[deal_id] = response.toLowerCase();
+        }
+      }
+    }
+  } catch(e) { console.warn('Deal responses load error:', e); }
+
+  // Load event RSVPs
+  try {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/events_rsvp!A:E?key=${API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const rows = data.values || [];
+
+    let headerRow = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i][0] === 'telegram_id') { headerRow = i; break; }
+    }
+    if (headerRow !== -1) {
+      for (let i = headerRow + 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || !row[0]) continue;
+        const [id, name, mafia_id, event_title] = row;
+        if (String(id).trim() === String(tid).trim() && event_title) {
+          eventRsvps[event_title] = true;
+        }
+      }
+    }
+  } catch(e) { console.warn('Event RSVPs load error:', e); }
 }
 
 async function loadEventsFromSheets() {
@@ -652,6 +703,10 @@ function renderDeals(m) {
     .filter(d=>ul>=(T[d.tier_required]||1))
     .map(deal=>{
       const r=dealResponses[deal.id]||null;
+      const statusLabel = r === 'in' ? `<div style="font-size:9px;letter-spacing:0.15em;color:rgba(255,255,255,0.5);margin-bottom:8px;font-family:'JetBrains Mono',monospace;">YOUR RESPONSE · I'M IN ✓</div>`
+        : r === 'later' ? `<div style="font-size:9px;letter-spacing:0.15em;color:rgba(255,255,255,0.35);margin-bottom:8px;font-family:'JetBrains Mono',monospace;">YOUR RESPONSE · LATER</div>`
+        : r === 'pass' ? `<div style="font-size:9px;letter-spacing:0.15em;color:rgba(255,255,255,0.25);margin-bottom:8px;font-family:'JetBrains Mono',monospace;">YOUR RESPONSE · PASS</div>`
+        : '';
       return `
       <div class="deal-card" id="deal-${deal.id}">
         <div class="deal-top">
@@ -668,6 +723,7 @@ function renderDeals(m) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           ${deal.doc_name}
         </div>
+        ${statusLabel}
         <div class="decision-row">
           <button class="decision-btn ${r==='in'?'selected-in':''}"    onclick="setDecision('${deal.id}','in',this)">I'M IN</button>
           <button class="decision-btn ${r==='later'?'selected-later':''}" onclick="setDecision('${deal.id}','later',this)">LATER</button>
@@ -719,7 +775,12 @@ function renderLife(m) {
             <div style="margin-top:8px;"><span class="pill">${e.tier}</span></div>
           </div>
         </div>
-        ${ok?`<button class="btn primary" style="margin-top:14px;font-size:11px;" onclick="rsvp('${e.title}',this)">${e.rsvp?'RSVP · CONFIRM ATTENDANCE':'RSVP · JOIN WAITLIST'}</button>`:`<div style="margin-top:12px;font-size:11px;color:var(--text-4);letter-spacing:0.1em;">ACCESS REQUIRED · ${e.tier}</div>`}
+        ${ok
+          ? eventRsvps[e.title]
+            ? `<button class="btn primary" style="margin-top:14px;font-size:11px;opacity:0.5;" disabled>CONFIRMED ✓</button>`
+            : `<button class="btn primary" style="margin-top:14px;font-size:11px;" onclick="rsvp('${e.title}',this)">${e.rsvp?'RSVP · CONFIRM ATTENDANCE':'RSVP · JOIN WAITLIST'}</button>`
+          : `<div style="margin-top:12px;font-size:11px;color:var(--text-4);letter-spacing:0.1em;">ACCESS REQUIRED · ${e.tier}</div>`
+        }
       </div>`;
   }).join('');
 }
