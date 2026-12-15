@@ -21,7 +21,7 @@ function useTotals(positions: PositionValue[]) {
 
 export function MafiaId({ n }: { n: number | null }) {
   if (n == null) return null
-  return <span className="mafia-id num"><BracketL h={20} /><span>{String(n).padStart(2, '0')}</span><BracketR h={20} /></span>
+  return <span className="mafia-id num"><BracketL h={11} /><span>{String(n).padStart(2, '0')}</span><BracketR h={11} /></span>
 }
 
 function Topbar({ go, title }: { go: (t: Tab) => void; title?: string }) {
@@ -68,7 +68,7 @@ export function Home({ go }: { go: (t: Tab) => void }) {
       <div className="idline"><span className="rank">{RANK_LABEL[member!.rank]}</span><MafiaId n={member!.mafia_number} /></div>
 
       <div className="card hero" onClick={() => go('portfolio')}>
-        <BracketR h={26} className="corner-r" /><BracketL h={26} className="corner-l" />
+        <BracketR h={13} className="corner-r" /><BracketL h={13} className="corner-l" />
         <div className="eyebrow">Net capital · after fees</div>
         <div className="big num">{money(t.net, false)}</div>
         <div className={`num ${t.ret >= 0 ? 'pos' : 'neg'}`}>{pct(t.ret)} <span className="muted">all time</span></div>
@@ -134,7 +134,7 @@ export function Portfolio({ go }: { go: (t: Tab) => void }) {
     <>
       <Topbar go={go} title="Portfolio" />
       <div className="card hero">
-        <BracketR h={26} className="corner-r" /><BracketL h={26} className="corner-l" />
+        <BracketR h={13} className="corner-r" /><BracketL h={13} className="corner-l" />
         <div className="eyebrow">Net value</div>
         <div className="big num">{money(t.net, false)}</div>
         <div className={`num ${t.ret >= 0 ? 'pos' : 'neg'}`}>{pct(t.ret)} · {money(t.net - t.invested)}</div>
