@@ -68,7 +68,7 @@ export function Home({ go }: { go: (t: Tab) => void }) {
       <div className="idline"><span className="rank">{RANK_LABEL[member!.rank]}</span><MafiaId n={member!.mafia_number} /></div>
 
       <div className="card hero" onClick={() => go('portfolio')}>
-        <BracketR h={30} className="corner-r" />
+        <BracketR h={26} className="corner-r" /><BracketL h={26} className="corner-l" />
         <div className="eyebrow">Net capital · after fees</div>
         <div className="big num">{money(t.net, false)}</div>
         <div className={`num ${t.ret >= 0 ? 'pos' : 'neg'}`}>{pct(t.ret)} <span className="muted">all time</span></div>
@@ -134,7 +134,7 @@ export function Portfolio({ go }: { go: (t: Tab) => void }) {
     <>
       <Topbar go={go} title="Portfolio" />
       <div className="card hero">
-        <BracketR h={30} className="corner-r" />
+        <BracketR h={26} className="corner-r" /><BracketL h={26} className="corner-l" />
         <div className="eyebrow">Net value</div>
         <div className="big num">{money(t.net, false)}</div>
         <div className={`num ${t.ret >= 0 ? 'pos' : 'neg'}`}>{pct(t.ret)} · {money(t.net - t.invested)}</div>
