@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useStore, type Deal, type PositionValue, type Update } from './store'
 import { supabase } from './supabase'
-import { Sheet, Logo, ACH_ICON, Icon } from './ui'
+import { Sheet, Logo, ACH_ICON, Icon, BracketL, BracketR, BrandLogo } from './ui'
 import { money, pct, mult, date, ago, sup, firstName, RANK_LABEL, RANKS, isAdmin } from './format'
 import { pushStatus, enablePush, disablePush } from './push'
 import { isIOS, isStandalone } from './auth'
@@ -21,14 +21,14 @@ function useTotals(positions: PositionValue[]) {
 
 export function MafiaId({ n }: { n: number | null }) {
   if (n == null) return null
-  return <span className="mafia-id num"><span className="br">[</span>{sup(n)}<span className="br">]</span></span>
+  return <span className="mafia-id num"><BracketL h={20} /><span>{String(n).padStart(2, '0')}</span><BracketR h={20} /></span>
 }
 
 function Topbar({ go, title }: { go: (t: Tab) => void; title?: string }) {
   const { member } = useStore()
   return (
     <div className="topbar">
-      {title ? <h1 style={{ fontSize: 30, margin: 0 }}>{title}</h1> : <div className="wordmark"><b>[</b>LOWKEY<b>]</b></div>}
+      {title ? <h1 style={{ fontSize: 30, margin: 0 }}>{title}</h1> : <BrandLogo h={30} />}
       <div className="avatar" onClick={() => go('profile')}>{firstName(member?.full_name)[0] || '·'}</div>
     </div>
   )
@@ -68,7 +68,8 @@ export function Home({ go }: { go: (t: Tab) => void }) {
       <div className="idline"><span className="rank">{RANK_LABEL[member!.rank]}</span><MafiaId n={member!.mafia_number} /></div>
 
       <div className="card hero" onClick={() => go('portfolio')}>
-        <div className="eyebrow">Your capital · net of fees and carry</div>
+        <BracketR h={30} className="corner-r" />
+        <div className="eyebrow">Net capital · after fees</div>
         <div className="big num">{money(t.net, false)}</div>
         <div className={`num ${t.ret >= 0 ? 'pos' : 'neg'}`}>{pct(t.ret)} <span className="muted">all time</span></div>
         <div className="stats">
@@ -133,6 +134,7 @@ export function Portfolio({ go }: { go: (t: Tab) => void }) {
     <>
       <Topbar go={go} title="Portfolio" />
       <div className="card hero">
+        <BracketR h={30} className="corner-r" />
         <div className="eyebrow">Net value</div>
         <div className="big num">{money(t.net, false)}</div>
         <div className={`num ${t.ret >= 0 ? 'pos' : 'neg'}`}>{pct(t.ret)} · {money(t.net - t.invested)}</div>
@@ -376,7 +378,7 @@ export function Profile({ go, openAdmin }: { go: (t: Tab) => void; openAdmin: ()
     <>
       <div className="topbar">
         <button className="btn ghost small" onClick={() => go('home')}>{Icon.back}</button>
-        <div className="wordmark" style={{ fontSize: 16 }}><b>[</b>LOWKEY<b>]</b></div>
+        <BrandLogo h={24} />
         <div style={{ width: 40 }} />
       </div>
       <h1>{member!.full_name}</h1>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
+import { BrandLogo } from './ui'
 
 export const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true
@@ -9,7 +10,7 @@ export const isMobile = () => isIOS() || /android/i.test(navigator.userAgent)
 function Brand() {
   return (
     <div style={{ marginBottom: 36 }}>
-      <div className="wordmark" style={{ fontSize: 30 }}><b>[</b>LOWKEY<b>]</b></div>
+      <BrandLogo h={64} />
       <div className="eyebrow" style={{ marginTop: 10 }}>Private network · By invitation only</div>
     </div>
   )

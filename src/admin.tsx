@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { useStore } from './store'
-import { Sheet } from './ui'
+import { Sheet, BrandLogo } from './ui'
 import { money, date, RANKS, RANK_LABEL, pct } from './format'
 
 type Field = {
@@ -203,7 +203,7 @@ export function Admin({ onExit }: { onExit: () => void }) {
   return (
     <div className="admin">
       <div className="topbar">
-        <div className="wordmark"><b>[</b>LOWKEY<b>]</b> <span className="eyebrow" style={{ letterSpacing: '.2em' }}>admin</span></div>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14 }}><BrandLogo h={34} /><span className="eyebrow" style={{ letterSpacing: '.2em' }}>admin</span></div>
         <button className="btn small" onClick={() => { refreshApp(); onExit() }}>← Back to app</button>
       </div>
       <div className="admin-tabs">
