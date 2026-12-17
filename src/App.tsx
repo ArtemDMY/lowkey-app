@@ -3,16 +3,16 @@ import { useStore } from './store'
 import { Login, InstallGuide, isMobile, isStandalone } from './auth'
 import { Home, Portfolio, Table, Intel, Life, Profile, type Tab } from './screens'
 import { Admin } from './admin'
-import { Icon } from './ui'
+import { TabIcon, BrandLogo } from './ui'
 import { isAdmin } from './format'
 import { supabase } from './supabase'
 
 const TABS: { id: Tab; label: string; icon: JSX.Element }[] = [
-  { id: 'home', label: 'Home', icon: Icon.home },
-  { id: 'portfolio', label: 'Portfolio', icon: Icon.portfolio },
-  { id: 'table', label: 'The Table', icon: Icon.table },
-  { id: 'intel', label: 'Intel', icon: Icon.intel },
-  { id: 'life', label: 'Life', icon: Icon.life }
+  { id: 'home', label: 'Home', icon: TabIcon.home },
+  { id: 'portfolio', label: 'Portfolio', icon: TabIcon.portfolio },
+  { id: 'table', label: 'The Table', icon: TabIcon.table },
+  { id: 'intel', label: 'Intel', icon: TabIcon.intel },
+  { id: 'life', label: 'Life', icon: TabIcon.life }
 ]
 
 export default function App() {
@@ -24,7 +24,7 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [tab, admin])
   useEffect(() => { history.replaceState(null, '', admin ? '#/admin' : '/') }, [admin])
 
-  if (!ready) return <div className="spinner" />
+  if (!ready) return <Splash />
   if (!session) {
     if (isMobile() && !isStandalone() && !skipInstall)
       return <InstallGuide onSkip={() => { try { localStorage.setItem('lk-skip-install', '1') } catch {} ; setSkipInstall(true) }} />
@@ -38,7 +38,7 @@ export default function App() {
     <div className="center"><h1>Connection problem</h1><p className="muted">{error}</p>
       <button className="btn" onClick={() => location.reload()}>Try again</button></div>
   )
-  if (!member) return loading ? <div className="spinner" /> : <div className="spinner" />
+  if (!member) return <Splash />
 
   if (admin && isAdmin(member.rank)) return <Admin onExit={() => setAdmin(false)} />
 
@@ -60,4 +60,8 @@ export default function App() {
       </nav></div>
     </>
   )
+}
+
+function Splash() {
+  return <div className="splash"><BrandLogo h={72} /></div>
 }

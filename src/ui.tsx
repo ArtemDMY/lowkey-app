@@ -37,3 +37,48 @@ export const BracketL = ({ h = 18, className = '' }: { h?: number; className?: s
 export const BracketR = ({ h = 18, className = '' }: { h?: number; className?: string }) =>
   <svg className={`yel ${className}`} viewBox="0 0 154 239" height={h} width={h * 154 / 239} aria-hidden><path d={R_PATH} fill="currentColor" /></svg>
 export const BrandLogo = ({ h = 30 }: { h?: number }) => <img src="/logo-white.png" alt="Lowkey" height={h} style={{ height: h, width: 'auto', display: 'block' }} />
+
+/* Custom tab-bar icons: ivory line work follows currentColor, one green accent each */
+const G = '#22a77b'
+const DARK = '#0b0b0b'
+const ts = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.15, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+export const TabIcon = {
+  home: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <g transform="translate(6.6,3.4) scale(0.072)"><path d={L_PATH} fill={G} /></g>
+    </svg>
+  ),
+  portfolio: (
+    <svg viewBox="0 0 24 24" {...ts} aria-hidden>
+      <rect x="3.4" y="7" width="15.4" height="9" rx="1" transform="rotate(-8 11 11.5)" />
+      <rect x="5.2" y="9" width="15.4" height="9" rx="1" fill={DARK} />
+      <circle cx="12.9" cy="13.5" r="1.6" />
+      <rect x="9.6" y="7.6" width="3.2" height="11.8" rx="1" fill={G} stroke={G} />
+    </svg>
+  ),
+  table: (
+    <svg viewBox="0 0 24 24" {...ts} aria-hidden>
+      <circle cx="12" cy="12" r="4.8" />
+      <rect x="9.4" y="2.4" width="5.2" height="2.2" rx="1.1" fill={G} stroke={G} />
+      {[60, 120, 180, 240, 300].map((a) => <rect key={a} x="9.4" y="2.4" width="5.2" height="2.2" rx="1.1" transform={`rotate(${a} 12 12)`} />)}
+    </svg>
+  ),
+  intel: (
+    <svg viewBox="0 0 24 24" {...ts} aria-hidden>
+      <path d="M6.5 22C6.8 19.5 6.2 18 5.2 16.4C3.6 13.8 3.8 9 6 6.4C8.2 3.6 12.6 2.8 15.4 4.4C17.2 5.4 17.8 7.2 17.6 8.8L17.4 9.6C18.2 10.6 18.9 11.6 19.2 12.4C19.3 12.8 19 13.1 18.5 13.1L17.9 13.2C18 13.6 18.2 13.9 18 14.2C17.8 14.4 17.7 14.6 17.9 14.9C18 15.3 17.8 15.7 17.4 15.8C17.5 16.4 17.4 17 16.8 17.3C16 17.7 14.8 17.6 14 17.6C13.4 18.6 13.4 20.4 13.6 22" />
+      <path d="M4.4 7.2L5.4 2.6Q10.6 1.2 15.8 3.2L16.6 7.4" fill={DARK} />
+      <path d="M2.2 7.8Q10.6 6 20 8.4" />
+      <g transform="translate(6.85 12.4) rotate(41)"><path d="M0 1L-0.2 -2.1Q-0.2 -2.8 0.5 -2.8H3.7Q4.4 -2.8 4.2 -2.1L4 -0.2H8.5L8.3 -2.1Q8.1 -2.8 8.8 -2.8H12Q12.7 -2.8 12.7 -2.1L12.5 1Q12.5 1.9 11.6 1.9H0.9Q0 1.9 0 1Z" fill={G} stroke={DARK} strokeWidth=".8" /></g>
+      <path d="M14.4 21.4Q15 23.2 16.6 22.6Q17.6 21.6 16.6 21.8Q16 22.8 17.8 23.2Q19.4 23.4 19.8 22.2Q20 21.4 19.4 22Q19.2 23.4 21.2 23.2" stroke={G} />
+    </svg>
+  ),
+  life: (
+    <svg viewBox="0 0 24 24" {...ts} aria-hidden>
+      <path d="M5 5.2L6 18.8Q6.2 20.4 7.8 20.4H16.2Q17.8 20.4 18 18.8L19 5.2" />
+      <path d="M6.2 17.4H17.8" />
+      <path d="M5.5 10.6H18.5" />
+      <rect x="8" y="8.4" width="4" height="4" rx=".7" transform="rotate(-16 10 10.4)" fill={G} stroke={G} />
+      <rect x="12.6" y="10.2" width="3.6" height="3.6" rx=".7" transform="rotate(18 14.4 12)" fill={G} stroke={G} />
+    </svg>
+  )
+}

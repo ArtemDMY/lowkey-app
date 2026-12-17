@@ -28,7 +28,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--green-hi); }
 .num { font-variant-numeric: tabular-nums; }
 
-.shell { max-width: 520px; margin: 0 auto; min-height: 100dvh; padding: calc(var(--safe-t) + 14px) 18px calc(var(--safe-b) + 96px); }
+.shell { max-width: 520px; margin: 0 auto; min-height: 100dvh; padding: calc(var(--safe-t) + 14px) 18px calc(var(--safe-b) + 112px); }
 .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
 .wordmark { font-family: var(--serif); font-size: 22px; letter-spacing: 0.32em; font-weight: 600; }
 .wordmark b { color: var(--green-hi); font-weight: 500; letter-spacing: 0; }
@@ -94,10 +94,11 @@ label.f > span { display: block; font-size: 12px; color: var(--muted); margin-bo
 
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(11,11,11,.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
 .tabbar nav { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
-.tabbar button { background: none; border: 0; padding: 10px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px; letter-spacing: .06em; color: var(--faint); cursor: pointer; }
+.tabbar button { background: none; border: 0; padding: 12px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; letter-spacing: .05em; color: var(--muted); cursor: pointer; }
+.tabbar button svg { opacity: .5; transition: opacity .15s, transform .15s; }
+.tabbar button.on svg { opacity: 1; transform: translateY(-1px); }
 .tabbar button.on { color: var(--text); }
-.tabbar button.on svg { color: var(--green-hi); }
-.tabbar svg { width: 22px; height: 22px; }
+.tabbar svg { width: 30px; height: 30px; color: var(--text); }
 
 .sheet-back { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 40; display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
 .sheet { width: 100%; max-width: 520px; max-height: 88dvh; overflow-y: auto; background: #111110; border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0; padding: 10px 20px calc(var(--safe-b) + 24px); animation: up .2s ease-out; }
@@ -162,3 +163,7 @@ label.f > span { display: block; font-size: 12px; color: var(--muted); margin-bo
 
 .mafia-id .yel:first-child { align-self: flex-end; margin-bottom: 3px; }
 .mafia-id .yel:last-child { align-self: flex-start; margin-top: 3px; }
+
+.splash { min-height: 100dvh; display: grid; place-items: center; animation: breathe 1.8s ease-in-out infinite; }
+@keyframes breathe { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+.toast { bottom: calc(var(--safe-b) + 100px); }
